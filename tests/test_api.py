@@ -11,11 +11,18 @@ client = TestClient(app)
 
 
 
-def test_root_health_check():
-    response = client.get("/")
+def test_health_check_endpoint():
+    response = client.get("/health")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "HEALTHY"
+
+
+def test_dashboard_ui_endpoint():
+    response = client.get("/dashboard")
+    assert response.status_code == 200
+    assert "CloudGuard" in response.text
+
 
 
 def test_compliance_rules_endpoint():

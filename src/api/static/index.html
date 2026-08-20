@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudGuard – AI Cloud Security & Compliance Monitoring Platform</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        darkbg: '#0b0f19',
+                        cardbg: '#111827',
+                        cardborder: '#1f2937'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Chart.js CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-darkbg text-gray-100 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-cardbg border-b border-cardborder sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-2.5 rounded-xl shadow-lg shadow-blue-500/20">
+                    <i class="fa-solid fa-shield-halved text-white text-xl"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-xl tracking-tight text-white">CloudGuard</span>
+                    <span class="ml-2 px-2 py-0.5 text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full font-medium">AI Powered</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="triggerPipelineScan()" id="btnScan" class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg font-medium text-sm transition shadow-md hover:shadow-blue-500/25">
+                    <i class="fa-solid fa-arrows-rotate" id="scanIcon"></i>
+                    <span>Run Ingestion Scan</span>
+                </button>
+                <a href="/docs" target="_blank" class="px-3 py-2 text-sm text-gray-400 hover:text-white transition flex items-center space-x-1">
+                    <i class="fa-solid fa-book text-xs"></i>
+                    <span>Swagger API</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Banner / Status Toast -->
+        <div id="statusNotification" class="hidden p-4 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-300 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-circle-notch fa-spin text-blue-400"></i>
+                <span id="notificationText" class="text-sm font-medium">Pipeline ingestion scan running...</span>
+            </div>
+            <button onclick="hideNotification()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Metric Scorecard Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <!-- Card 1: Compliance Percentage -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-400">Overall Compliance</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-2" id="kpiCompliance">--%</h3>
+                    </div>
+                    <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
+                        <i class="fa-solid fa-chart-line text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-xs text-emerald-400">
+                    <i class="fa-solid fa-check-circle mr-1"></i>
+                    <span>CIS AWS Benchmarks</span>
+                </div>
+            </div>
+
+            <!-- Card 2: Total Security Alerts -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-400">Total Security Alerts</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-2" id="kpiTotalAlerts">0</h3>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-xs text-amber-400">
+                    <span id="kpiOpenAlerts">0 Open Alerts</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Critical Violations -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-400">Critical Violations</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-2" id="kpiCriticalAlerts">0</h3>
+                    </div>
+                    <div class="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl">
+                        <i class="fa-solid fa-fire text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-xs text-red-400">
+                    <i class="fa-solid fa-shield-virus mr-1"></i>
+                    <span>Requires Urgent Action</span>
+                </div>
+            </div>
+
+            <!-- Card 4: ML Behavior Anomalies -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-400">AI Behavior Anomalies</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-2" id="kpiAnomalies">0</h3>
+                    </div>
+                    <div class="p-3 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl">
+                        <i class="fa-solid fa-brain text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-xs text-indigo-400">
+                    <i class="fa-solid fa-microchip mr-1"></i>
+                    <span>Isolation Forest Model</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Severity Chart -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl">
+                <h3 class="text-base font-semibold text-white mb-4">Alert Severity Distribution</h3>
+                <div class="h-64 relative flex items-center justify-center">
+                    <canvas id="chartSeverity"></canvas>
+                </div>
+            </div>
+
+            <!-- Framework Compliance Scores -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl">
+                <h3 class="text-base font-semibold text-white mb-4">Framework Compliance Rates</h3>
+                <div class="h-64 relative flex items-center justify-center">
+                    <canvas id="chartCompliance"></canvas>
+                </div>
+            </div>
+
+            <!-- Account Risk Ranking -->
+            <div class="bg-cardbg border border-cardborder rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+                <div>
+                    <h3 class="text-base font-semibold text-white mb-4">AWS Account Risk Rankings</h3>
+                    <div id="accountRiskList" class="space-y-3">
+                        <div class="text-gray-500 text-sm">Loading risk scores...</div>
+                    </div>
+                </div>
+                <div class="pt-4 border-t border-cardborder text-xs text-gray-400 flex justify-between">
+                    <span>Threshold: High &gt; 40.0</span>
+                    <span>Max: 100.0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Alerts Table Section -->
+        <div class="bg-cardbg border border-cardborder rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-6 border-b border-cardborder flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h3 class="text-lg font-semibold text-white">Security Alerts & Compliance Violations</h3>
+                    <p class="text-sm text-gray-400">Evaluated in real-time by PySpark engine from AWS CloudTrail and VPC logs</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="filterAlerts('ALL')" class="alert-filter-btn px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg">All</button>
+                    <button onclick="filterAlerts('CRITICAL')" class="alert-filter-btn px-3 py-1.5 text-xs font-medium bg-cardborder text-gray-300 hover:text-white rounded-lg">Critical</button>
+                    <button onclick="filterAlerts('HIGH')" class="alert-filter-btn px-3 py-1.5 text-xs font-medium bg-cardborder text-gray-300 hover:text-white rounded-lg">High</button>
+                    <button onclick="filterAlerts('OPEN')" class="alert-filter-btn px-3 py-1.5 text-xs font-medium bg-cardborder text-gray-300 hover:text-white rounded-lg">Open Only</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-gray-900/50 text-xs uppercase text-gray-400 border-b border-cardborder">
+                        <tr>
+                            <th class="px-6 py-3">Alert ID</th>
+                            <th class="px-6 py-3">Severity</th>
+                            <th class="px-6 py-3">Rule / Event</th>
+                            <th class="px-6 py-3">Account & Resource</th>
+                            <th class="px-6 py-3">Status</th>
+                            <th class="px-6 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertsTableBody" class="divide-y divide-cardborder">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-500">Loading security alerts...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- AI Remediation Guidance Modal -->
+    <div id="modalRemediation" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-cardbg border border-cardborder rounded-2xl max-w-2xl w-full p-6 space-y-6 shadow-2xl relative">
+            <div class="flex justify-between items-center border-b border-cardborder pb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+                        <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white" id="modalRuleTitle">AI Remediation Guidance</h3>
+                        <p class="text-xs text-gray-400" id="modalRuleId">Rule ID: --</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Issue Summary</h4>
+                    <p class="text-sm text-gray-200" id="modalSummary">--</p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Step-by-Step Remediation Steps</h4>
+                    <ul id="modalSteps" class="space-y-2 text-sm text-gray-300 pl-2">
+                        <!-- Step items inserted dynamically -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-cardborder flex justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium rounded-lg">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Frontend Logic JavaScript -->
+    <script>
+        let globalAlerts = [];
+        let severityChart = null;
+        let complianceChart = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchDashboardData();
+            fetchAlerts();
+            fetchComplianceSummary();
+            fetchAnomalies();
+        });
+
+        async function fetchDashboardData() {
+            try {
+                const res = await fetch("/api/v1/analytics/dashboard");
+                const data = await res.json();
+
+                // KPI updates
+                document.getElementById("kpiCompliance").innerText = `${data.summary.overall_compliance_score}%`;
+                document.getElementById("kpiTotalAlerts").innerText = data.summary.total_alerts;
+                document.getElementById("kpiOpenAlerts").innerText = `${data.summary.open_alerts} Open Alerts`;
+                document.getElementById("kpiCriticalAlerts").innerText = data.summary.severity_breakdown.CRITICAL || 0;
+                document.getElementById("kpiAnomalies").innerText = data.summary.total_anomalies_detected;
+
+                // Render Severity Donut Chart
+                renderSeverityChart(data.summary.severity_breakdown);
+
+                // Render Account Risk Rankings
+                renderAccountRisks(data.account_risks);
+
+            } catch (err) {
+                console.error("Failed to fetch dashboard summary:", err);
+            }
+        }
+
+        async function fetchComplianceSummary() {
+            try {
+                const res = await fetch("/api/v1/compliance/summary");
+                const data = await res.json();
+                renderComplianceChart(data.framework_scores || []);
+            } catch (err) {
+                console.error("Failed to fetch compliance summary:", err);
+            }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const res = await fetch("/api/v1/alerts?limit=100");
+                const data = await res.json();
+                globalAlerts = data.alerts || [];
+                renderAlertsTable(globalAlerts);
+            } catch (err) {
+                console.error("Failed to fetch alerts:", err);
+            }
+        }
+
+        async function fetchAnomalies() {
+            try {
+                const res = await fetch("/api/v1/ai/anomalies");
+                const data = await res.json();
+                if (data.length > 0) {
+                    document.getElementById("kpiAnomalies").innerText = data.length;
+                }
+            } catch (err) {
+                console.error("Failed to fetch anomalies:", err);
+            }
+        }
+
+        function renderAlertsTable(alerts) {
+            const tbody = document.getElementById("alertsTableBody");
+            if (!alerts || alerts.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">No security alerts found. High compliance posture!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = alerts.map(a => {
+                const sevColor = a.severity === 'CRITICAL' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                               (a.severity === 'HIGH' ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20');
+                
+                const statusColor = a.status === 'RESOLVED' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-blue-500/10 text-blue-400';
+
+                return `
+                    <tr class="hover:bg-gray-800/40 transition">
+                        <td class="px-6 py-4 font-mono text-xs text-blue-400 font-semibold">${a.alert_id}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 text-xs rounded-full border ${sevColor} font-semibold">${a.severity}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-white">${a.event_name}</div>
+                            <div class="text-xs text-gray-400">${a.rule_id}</div>
+                        </td>
+                        <td class="px-6 py-4 text-xs">
+                            <div class="text-gray-300">Account: ${a.account_id}</div>
+                            <div class="text-gray-400 truncate max-w-xs">${a.resource_id}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-0.5 text-xs rounded ${statusColor} font-medium">${a.status}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <button onclick="openRemediationModal('${a.rule_id}', '${a.resource_id}')" class="px-2.5 py-1 bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 rounded-md text-xs transition">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Fix
+                            </button>
+                            ${a.status === 'OPEN' ? `
+                                <button onclick="updateAlertStatus('${a.alert_id}', 'RESOLVED')" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 rounded-md text-xs transition">
+                                    Resolve
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterAlerts(filter) {
+            document.querySelectorAll(".alert-filter-btn").forEach(btn => {
+                btn.classList.remove("bg-blue-600", "text-white");
+                btn.classList.add("bg-cardborder", "text-gray-300");
+            });
+            event.target.classList.add("bg-blue-600", "text-white");
+
+            if (filter === 'ALL') {
+                renderAlertsTable(globalAlerts);
+            } else if (filter === 'OPEN') {
+                renderAlertsTable(globalAlerts.filter(a => a.status === 'OPEN'));
+            } else {
+                renderAlertsTable(globalAlerts.filter(a => a.severity === filter));
+            }
+        }
+
+        function renderSeverityChart(breakdown) {
+            const ctx = document.getElementById('chartSeverity').getContext('2d');
+            if (severityChart) severityChart.destroy();
+
+            severityChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [
+                            breakdown.CRITICAL || 0,
+                            breakdown.HIGH || 0,
+                            breakdown.MEDIUM || 0,
+                            breakdown.LOW || 0
+                        ],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function renderComplianceChart(scores) {
+            const ctx = document.getElementById('chartCompliance').getContext('2d');
+            if (complianceChart) complianceChart.destroy();
+
+            const labels = scores.map(s => s.framework);
+            const pcts = scores.map(s => s.compliance_percentage);
+
+            complianceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length > 0 ? labels : ['CIS AWS Foundations', 'NIST SP 800-53', 'PCI-DSS 4.0'],
+                    datasets: [{
+                        label: 'Compliance %',
+                        data: pcts.length > 0 ? pcts : [85.0, 92.0, 88.0],
+                        backgroundColor: '#0284c7',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 0, max: 100, ticks: { color: '#9ca3af' }, grid: { color: '#1f2937' } },
+                        x: { ticks: { color: '#9ca3af' }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderAccountRisks(accounts) {
+            const container = document.getElementById("accountRiskList");
+            if (!accounts || accounts.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No account risks evaluated.</div>`;
+                return;
+            }
+
+            container.innerHTML = accounts.map(acc => {
+                const scoreColor = acc.risk_score >= 70 ? 'text-red-400' : (acc.risk_score >= 40 ? 'text-amber-400' : 'text-emerald-400');
+                const barColor = acc.risk_score >= 70 ? 'bg-red-500' : (acc.risk_score >= 40 ? 'bg-amber-500' : 'bg-emerald-500');
+
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-gray-300">AWS ${acc.account_id}</span>
+                            <span class="${scoreColor}">${acc.risk_score} / 100</span>
+                        </div>
+                        <div class="w-full bg-gray-800 rounded-full h-2">
+                            <div class="${barColor} h-2 rounded-full" style="width: ${acc.risk_score}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function updateAlertStatus(alertId, newStatus) {
+            try {
+                await fetch(`/api/v1/alerts/${alertId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                fetchAlerts();
+                fetchDashboardData();
+            } catch (err) {
+                console.error("Failed to update alert status:", err);
+            }
+        }
+
+        async function triggerPipelineScan() {
+            const btn = document.getElementById("btnScan");
+            const icon = document.getElementById("scanIcon");
+            const toast = document.getElementById("statusNotification");
+
+            btn.disabled = true;
+            icon.classList.add("fa-spin");
+            toast.classList.remove("hidden");
+
+            try {
+                await fetch("/api/v1/ingestion/run", { method: 'POST' });
+                setTimeout(() => {
+                    fetchDashboardData();
+                    fetchAlerts();
+                    fetchComplianceSummary();
+                    fetchAnomalies();
+                    btn.disabled = false;
+                    icon.classList.remove("fa-spin");
+                    document.getElementById("notificationText").innerText = "Pipeline ingestion scan completed successfully!";
+                }, 4000);
+            } catch (err) {
+                console.error("Failed to trigger pipeline scan:", err);
+                btn.disabled = false;
+                icon.classList.remove("fa-spin");
+            }
+        }
+
+        async function openRemediationModal(ruleId, resourceId) {
+            try {
+                const res = await fetch(`/api/v1/ai/remediation?rule_id=${ruleId}&resource_id=${encodeURIComponent(resourceId)}`);
+                const data = await res.json();
+                const g = data.ai_guidance;
+
+                document.getElementById("modalRuleTitle").innerText = g.title || "Remediation Guidance";
+                document.getElementById("modalRuleId").innerText = `Rule ID: ${ruleId}`;
+                document.getElementById("modalSummary").innerText = g.summary || "";
+
+                const stepsList = document.getElementById("modalSteps");
+                stepsList.innerHTML = (g.steps || []).map(s => `<li class="flex items-start space-x-2"><i class="fa-solid fa-chevron-right text-blue-400 text-xs mt-1"></i><span>${s}</span></li>`).join('');
+
+                document.getElementById("modalRemediation").classList.remove("hidden");
+            } catch (err) {
+                console.error("Failed to fetch remediation guidance:", err);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById("modalRemediation").classList.add("hidden");
+        }
+
+        function hideNotification() {
+            document.getElementById("statusNotification").classList.add("hidden");
+        }
+    </script>
+</body>
+</html>
