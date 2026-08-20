@@ -55,14 +55,14 @@ def main():
 
     # 6. Execute AI ML Anomaly Detection
     logger.info("Step 5: Training Isolation Forest model for ML anomaly detection...")
-    ct_events_list = [r.asDict() for r in df_ct.collect()] if not df_ct.rdd.isEmpty() else []
+    ct_events_list = [r.asDict() for r in df_ct.collect()] if df_ct.head(1) != [] else []
     detector = AnomalyDetector()
     anomalies = detector.detect_cloudtrail_anomalies(ct_events_list)
 
     # 7. Persist Results into SQLite Database
     logger.info("Step 6: Exporting alert findings and framework scores to SQLite...")
     duration = round(time.time() - start_time, 2)
-    total_records = len(ct_events_list) + (df_vpc.count() if not df_vpc.rdd.isEmpty() else 0)
+    total_records = len(ct_events_list) + (df_vpc.count() if df_vpc.head(1) != [] else 0)
 
     export_pipeline_results_to_sqlite(
         run_id=run_id,

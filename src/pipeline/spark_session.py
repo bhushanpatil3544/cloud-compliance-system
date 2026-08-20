@@ -8,7 +8,11 @@ def get_spark_session(app_name: str = SPARK_APP_NAME) -> SparkSession:
     """
     Builds and returns a PySpark SparkSession configured for scalable local or cluster execution.
     """
+    os.environ["PYSPARK_PYTHON"] = sys.executable
+    os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+
     builder = (
+
         SparkSession.builder
         .appName(app_name)
         .master(SPARK_MASTER)

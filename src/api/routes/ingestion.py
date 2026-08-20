@@ -37,12 +37,12 @@ def execute_pipeline_task(run_id: str, generate_sample: bool = True):
         all_alerts = ct_alerts + vpc_alerts
         scores = engine.calculate_framework_compliance(len(engine.rules), all_alerts)
 
-        ct_events_list = [r.asDict() for r in df_ct.collect()] if not df_ct.rdd.isEmpty() else []
+        ct_events_list = [r.asDict() for r in df_ct.collect()] if df_ct.head(1) != [] else []
         detector = AnomalyDetector()
         anomalies = detector.detect_cloudtrail_anomalies(ct_events_list)
 
         duration = round(time.time() - start_time, 2)
-        total_records = len(ct_events_list) + (df_vpc.count() if not df_vpc.rdd.isEmpty() else 0)
+        total_records = len(ct_events_list) + (df_vpc.count() if df_vpc.head(1) != [] else 0)
 
         export_pipeline_results_to_sqlite(
             run_id=run_id,

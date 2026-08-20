@@ -1,8 +1,14 @@
-import pytest
 from fastapi.testclient import TestClient
+from src.common.db import init_db
+from src.common.utils import seed_compliance_rules
 from src.api.main import app
 
+init_db()
+seed_compliance_rules()
+
 client = TestClient(app)
+
+
 
 
 def test_root_health_check():

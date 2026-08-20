@@ -24,7 +24,7 @@ class ComplianceEngine:
 
     def evaluate_cloudtrail_compliance(self, df_ct: DataFrame) -> List[Dict[str, Any]]:
         """Evaluates CloudTrail activity against configured security rules."""
-        if df_ct.rdd.isEmpty():
+        if df_ct.head(1) == []:
             return []
 
         alerts = []
@@ -81,7 +81,7 @@ class ComplianceEngine:
 
     def evaluate_vpc_flow_anomalies(self, df_vpc: DataFrame) -> List[Dict[str, Any]]:
         """Identifies network security violations from VPC Flow logs."""
-        if df_vpc.rdd.isEmpty():
+        if df_vpc.head(1) == []:
             return []
 
         # Find high rejected traffic counts per source IP

@@ -80,13 +80,17 @@ class LogIngestionPipeline:
         return df_normalized
 
     def save_processed_parquet(self, df_ct: DataFrame, df_vpc: DataFrame):
-        """Saves ingested DataFrames into Parquet partitioned format."""
+        """Saves ingested DataFrames into Parquet partitioned format (or fallback if HADOOP_HOME is unset)."""
         ct_output = PROCESSED_DATA_DIR / "cloudtrail_parquet"
         vpc_output = PROCESSED_DATA_DIR / "vpc_flow_parquet"
 
-        df_ct.write.mode("overwrite").parquet(str(ct_output))
-        df_vpc.write.mode("overwrite").parquet(str(vpc_output))
-        logger.info(f"Successfully exported PySpark Parquet datasets to {PROCESSED_DATA_DIR}")
+        try:
+            df_ct.write.mode("overwrite").parquet(str(ct_output))
+            df_vpc.write.mode("overwrite").parquet(str(vpc_output))
+            logger.info(f"Successfully exported PySpark Parquet datasets to {PROCESSED_DATA_DIR}")
+        except Exception as e:
+            logger.warning(f"Parquet export skipped due to local Windows Hadoop configuration ({e}). Pipeline continuing in-memory.")
+
 
     def _get_cloudtrail_schema(self):
         return StructType([
