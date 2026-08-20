@@ -1,0 +1,74 @@
+[
+  {
+    "rule_id": "CIS-AWS-1.1",
+    "title": "Root Account Console Activity Detected",
+    "category": "Identity & Access Management",
+    "framework": "CIS AWS Foundations 1.4",
+    "severity": "CRITICAL",
+    "description": "Root user account performed direct API calls or console logins instead of using IAM roles.",
+    "event_source": "aws.cloudtrail",
+    "event_name_pattern": "ConsoleLogin|.*",
+    "user_identity_pattern": "Root",
+    "remediation": "Enforce MFA on root account, lock root access keys, and mandate federated IAM roles for administrative duties."
+  },
+  {
+    "rule_id": "CIS-AWS-1.2",
+    "title": "Unauthorized IAM Admin Policy Attachment",
+    "category": "Identity & Access Management",
+    "framework": "CIS AWS Foundations 1.4",
+    "severity": "HIGH",
+    "description": "Administrator permissions attached directly to user or role without security board review.",
+    "event_source": "aws.iam",
+    "event_name_pattern": "AttachUserPolicy|AttachRolePolicy|PutUserPolicy",
+    "user_identity_pattern": ".*",
+    "remediation": "Apply least privilege policies and restrict IAM policy modification permissions using Permission Boundaries."
+  },
+  {
+    "rule_id": "CIS-AWS-2.1",
+    "title": "S3 Bucket Configured with Public Access",
+    "category": "Storage Security",
+    "framework": "CIS AWS Foundations 1.4",
+    "severity": "CRITICAL",
+    "description": "S3 bucket Access Control List (ACL) or Bucket Policy permits public read/write access.",
+    "event_source": "aws.s3",
+    "event_name_pattern": "PutBucketAcl|PutBucketPolicy|DeletePublicAccessBlock",
+    "user_identity_pattern": ".*",
+    "remediation": "Enable S3 Block Public Access at account level and restrict bucket policy to authorized VPC endpoints."
+  },
+  {
+    "rule_id": "CIS-AWS-3.1",
+    "title": "Unrestricted Security Group Ingress (Port 22/3389)",
+    "category": "Network Security",
+    "framework": "CIS AWS Foundations 1.4",
+    "severity": "HIGH",
+    "description": "Security group contains inbound rule allowing SSH (22) or RDP (3389) traffic from 0.0.0.0/0.",
+    "event_source": "aws.ec2",
+    "event_name_pattern": "AuthorizeSecurityGroupIngress",
+    "user_identity_pattern": ".*",
+    "remediation": "Restrict remote management ports (22, 3389) to specific VPN IP ranges or use AWS Systems Manager Session Manager."
+  },
+  {
+    "rule_id": "CIS-AWS-4.1",
+    "title": "VPC Denied Traffic Anomaly Threshold Exceeded",
+    "category": "Threat Detection",
+    "framework": "NIST SP 800-53",
+    "severity": "MEDIUM",
+    "description": "Abnormal volume of REJECTED network flow logs detected, indicating port scanning or brute force.",
+    "event_source": "aws.vpcflow",
+    "event_name_pattern": "REJECT",
+    "user_identity_pattern": ".*",
+    "remediation": "Investigate source IPs, configure AWS WAF / Network Firewall rules, and block malicious traffic ranges."
+  },
+  {
+    "rule_id": "CIS-AWS-5.1",
+    "title": "Unencrypted Storage Volume Provisioned",
+    "category": "Data Protection",
+    "framework": "PCI-DSS 4.0",
+    "severity": "MEDIUM",
+    "description": "EBS Volume or S3 bucket created without KMS encryption key specified.",
+    "event_source": "aws.ec2",
+    "event_name_pattern": "CreateVolume|CreateBucket",
+    "user_identity_pattern": ".*",
+    "remediation": "Enforce default EBS encryption by default in AWS region settings and mandate AWS KMS CMK key policies."
+  }
+]

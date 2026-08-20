@@ -1,0 +1,56 @@
+{
+  "project": "CloudGuard Power BI Dashboard Schema",
+  "version": "1.0.0",
+  "data_sources": [
+    {
+      "name": "Power BI Web API / DirectQuery",
+      "endpoint": "http://localhost:8000/api/v1/analytics/powerbi",
+      "refresh_mode": "DirectQuery or Scheduled Import"
+    },
+    {
+      "name": "CSV Export Tables",
+      "path": "data/processed/powerbi_security_alerts.csv"
+    }
+  ],
+  "tables": [
+    {
+      "table_name": "SecurityAlerts",
+      "description": "Fact table containing compliance violations and security alert findings.",
+      "columns": [
+        {"name": "AlertID", "type": "String", "key": true},
+        {"name": "RuleID", "type": "String"},
+        {"name": "AccountID", "type": "String"},
+        {"name": "Region", "type": "String"},
+        {"name": "ResourceID", "type": "String"},
+        {"name": "UserIdentity", "type": "String"},
+        {"name": "EventName", "type": "String"},
+        {"name": "Severity", "type": "String"},
+        {"name": "Status", "type": "String"},
+        {"name": "RiskScore", "type": "Decimal"},
+        {"name": "Timestamp", "type": "DateTime"}
+      ]
+    },
+    {
+      "table_name": "ComplianceScores",
+      "description": "Framework compliance percentage metrics over time.",
+      "columns": [
+        {"name": "Framework", "type": "String"},
+        {"name": "AccountID", "type": "String"},
+        {"name": "TotalChecks", "type": "Integer"},
+        {"name": "PassedChecks", "type": "Integer"},
+        {"name": "FailedChecks", "type": "Integer"},
+        {"name": "CompliancePercentage", "type": "Decimal"},
+        {"name": "EvaluatedAt", "type": "DateTime"}
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_table": "SecurityAlerts",
+      "from_column": "AccountID",
+      "to_table": "ComplianceScores",
+      "to_column": "AccountID",
+      "cardinality": "ManyToOne"
+    }
+  ]
+}
